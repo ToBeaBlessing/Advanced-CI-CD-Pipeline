@@ -10,11 +10,7 @@ pipeline {
         }
     }
 
-    environment {
-        PATH = "/opt/apache-maven-3.9.4/bin:$PATH"
-    }
-
-    stages {
+   stages {
         stage('Build') {
             steps {
                 echo '----------- build started ----------'
