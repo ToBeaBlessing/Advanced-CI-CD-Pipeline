@@ -10,7 +10,8 @@ pipeline {
         }
     }
 
-   stages {
+    stages {
+
         stage('Build') {
             steps {
                 echo '----------- build started ----------'
@@ -27,13 +28,15 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
-            environment {
-                scannerHome = tool 'satish-sonarqube-scanner'
-            }
+        stage('SonarCloud Analysis') {
             steps {
                 withSonarQubeEnv('satish-sonarqube-server') {
-                    sh "${scannerHome}/bin/sonar-scanner"
+                    sh """
+                    mvn sonar:sonar \
+                    -Dsonar.projectKey=ToBeaBlessing_Advanced-CI-CD-Pipeline \
+                    -Dsonar.organization=tobeablessing \
+                    -Dsonar.host.url=https://sonarcloud.io
+                    """
                 }
             }
         }
@@ -55,11 +58,14 @@ pipeline {
             steps {
                 script {
                     echo '<--------------- Jar Publish Started --------------->'
+
                     def server = Artifactory.newServer(
                         url: "${registry}/artifactory",
                         credentialsId: 'jfrog_cred'
                     )
+
                     def properties = "buildid=${env.BUILD_ID},commitid=${env.GIT_COMMIT ?: 'unknown'}"
+
                     def uploadSpec = """{
                       "files": [
                         {
@@ -71,9 +77,11 @@ pipeline {
                         }
                       ]
                     }"""
+
                     def buildInfo = server.upload(uploadSpec)
                     buildInfo.env.collect()
                     server.publishBuildInfo(buildInfo)
+
                     echo '<--------------- Jar Publish Ended --------------->'
                 }
             }
@@ -93,9 +101,11 @@ pipeline {
             steps {
                 script {
                     echo '<--------------- Docker Publish Started --------------->'
+
                     docker.withRegistry(registry, 'jfrog_cred') {
                         app.push()
                     }
+
                     echo '<--------------- Docker Publish Ended --------------->'
                 }
             }
